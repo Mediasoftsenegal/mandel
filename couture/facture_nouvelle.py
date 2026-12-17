@@ -6,7 +6,7 @@ Le panier est conservé en session (équivalent de $_SESSION['panier'] en PHP).
 Les prix viennent du catalogue, comme en PHP.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from django.contrib import messages
 from django.db import router, transaction
@@ -184,7 +184,7 @@ def facture_confirmation(request):
     form = ConfirmationFactureForm(request.POST or None, initial={
         'numero_facture': dernier + 1,
         'date_facture': date.today(),
-        'date_echeance': date.today(),
+        'date_echeance': date.today() + timedelta(days=15),
         'montpaye': 0,
     })
     if request.method == 'POST' and form.is_valid():
