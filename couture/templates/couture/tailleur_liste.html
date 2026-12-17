@@ -1,0 +1,62 @@
+{% extends "couture/base.html" %}
+{% block title %}Tailleurs{% endblock %}
+{% block content %}
+  {% url 'couture:tailleur_creer' as bouton_url %}
+  {% include "couture/_entete.html" with titre="Marquage · Tailleurs" fil="Accueil · Marquage · Tailleurs" bouton_url=bouton_url bouton_libelle="Nouveau tailleur" %}
+
+  <div class="actions">
+    {% for cle, libelle in sections.items %}
+      <a class="btn {% if section == cle %}btn-validate{% else %}btn-dash{% endif %}" href="{% url 'couture:marquage_section' cle %}">{{ libelle }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="get" class="card">
+    <div class="filtres-4">
+      <label>Prénom et nom
+        <input type="search" name="nom" value="{{ nom }}" placeholder="Ex. Moussa">
+      </label>
+      <label>Type de tailleur
+        <select name="type">
+          <option value="" {% if type == '' %}selected{% endif %}>Tous</option>
+          {% for t in types %}
+          <option value="{{ t }}" {% if type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div></div>
+      <div class="filtre-actions">
+        <button class="btn-primaire" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Filtrer</button>
+        <a class="btn-secondaire" href="{% url 'couture:marquage_section' 'tailleur' %}"><i class="fa-solid fa-rotate-left"></i> Réinitialiser</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>N°</th><th>Prénom et nom</th><th>Type de tailleur</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for t in page_obj %}
+          <tr>
+            <td>{{ t.pk }}</td>
+            <td><a class="lien-table" href="{% url 'couture:tailleur_modifier' t.pk %}">{{ t.prenom_nom }}</a></td>
+            <td>{{ t.type_tailleur }}</td>
+            <td class="actions-ligne">
+              <a href="{% url 'couture:tailleur_modifier' t.pk %}" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+              <form method="post" action="{% url 'couture:tailleur_supprimer' t.pk %}" style="display:inline;margin:0;" onsubmit="return confirm('Supprimer ce tailleur ?');">
+                {% csrf_token %}
+                <button type="submit" title="Supprimer" style="background:none;border:0;cursor:pointer;color:#c62828;"><i class="fa-solid fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">Aucun tailleur trouvé.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "couture/_pagination.html" %}
+  </div>
+{% endblock %}

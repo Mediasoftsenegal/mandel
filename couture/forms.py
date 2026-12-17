@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Client, Mesure, Modele, Produit, Tarification
+from .models import Client, Mesure, Modele, Produit, Tarification, Tailleur
 
 
 class ClientForm(forms.ModelForm):
@@ -151,3 +151,18 @@ class ConfirmationFactureForm(forms.Form):
     date_facture = forms.DateField(label='Date de la facture', widget=forms.DateInput(attrs={'type': 'date'}))
     date_echeance = forms.DateField(label='Date de livraison', widget=forms.DateInput(attrs={'type': 'date'}))
     montpaye = forms.IntegerField(min_value=0, label='Acompte versé', initial=0)
+
+
+TYPES_TAILLEUR = ['Tailleur simple', 'Brodeur', 'Boutonnier']
+
+
+class TailleurForm(forms.ModelForm):
+    type_tailleur = forms.ChoiceField(choices=[(t, t) for t in TYPES_TAILLEUR], label='Type de tailleur')
+
+    class Meta:
+        model = Tailleur
+        fields = ['prenom_nom', 'type_tailleur']
+        labels = {'prenom_nom': 'Prénom et nom'}
+
+    def clean_prenom_nom(self):
+        return ' '.join(self.cleaned_data['prenom_nom'].split())

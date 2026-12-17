@@ -37,6 +37,9 @@ urlpatterns = [
     path('caisse/depense/<int:pk>/supprimer/', journal.depense_supprimer, name='depense_supprimer'),
     path('comptabilite/', views.comptabilite, name='comptabilite'),
     path('marquage/', views.marquage, name='marquage'),
+    path('marquage/tailleur/ajouter/', views.tailleur_creer, name='tailleur_creer'),
+    path('marquage/tailleur/<int:pk>/modifier/', views.tailleur_modifier, name='tailleur_modifier'),
+    path('marquage/tailleur/<int:pk>/supprimer/', views.tailleur_supprimer, name='tailleur_supprimer'),
     path('marquage/<str:section>/', views.marquage, name='marquage_section'),
 
     path('mesures/', views.mesure_liste, name='mesure_liste'),

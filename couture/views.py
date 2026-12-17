@@ -15,12 +15,13 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     ArticleForm, ClientForm, ConnexionForm, FactureForm, MesureFemmeForm,
-    MesureHommeForm, ModeleForm, PaiementForm,
+    MesureHommeForm, ModeleForm, PaiementForm, TailleurForm, TYPES_TAILLEUR,
 )
 from .pdf import facture_pdf
 from .whatsapp import lien_whatsapp, texte_facture, texte_relance
 from .models import (
-    Client, DetailFacture, Facture, Mesure, Modele, Produit, Profil, Tarification, UtilisateurLegacy, _vers_nombre,
+    Client, DetailFacture, Facture, Marquage, Mesure, Modele, Produit, Profil, Tailleur, Tarification,
+    UtilisateurLegacy, _vers_nombre,
 )
 
 PAR_PAGE = 35
@@ -664,13 +665,72 @@ MARQUAGE_SECTIONS = {
 
 
 def marquage(request, section=None):
-    """Marquage (tailleurs, tarifs, broderie, couture, boutons, honoraires) : pas encore migré."""
+    """Marquage (tailleurs, tarifs, broderie, couture, boutons, honoraires)."""
+    if section == 'tailleur':
+        return tailleur_liste(request)
     return render(request, 'couture/marquage.html', {
         'page': 'marquage',
         'section': section,
         'section_titre': MARQUAGE_SECTIONS.get(section, 'Marquage'),
         'sections': MARQUAGE_SECTIONS,
     })
+
+
+# ================================================================ Marquage · Tailleurs
+def tailleur_liste(request):
+    nom = request.GET.get('nom', '').strip()
+    type_ = request.GET.get('type', '')
+    tailleurs = Tailleur.objects.filter(id_societe=_societe()).order_by('prenom_nom', 'id_tailleur')
+    if nom:
+        tailleurs = tailleurs.filter(prenom_nom__icontains=nom)
+    if type_ in TYPES_TAILLEUR:
+        tailleurs = tailleurs.filter(type_tailleur=type_)
+    return render(request, 'couture/tailleur_liste.html', {
+        'page_obj': _paginer(request, tailleurs),
+        'filtres': _filtres_get(request, 'nom', 'type'),
+        'nom': nom, 'type': type_, 'types': TYPES_TAILLEUR,
+        'page': 'marquage', 'section': 'tailleur',
+        'sections': MARQUAGE_SECTIONS,
+    })
+
+
+def tailleur_creer(request):
+    form = TailleurForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        tailleur = form.save(commit=False)
+        tailleur.id_societe = _societe()
+        tailleur.save()
+        messages.success(request, 'Tailleur enregistré.')
+        return redirect(reverse('couture:marquage_section', args=['tailleur']))
+    return render(request, 'couture/tailleur_form.html', {
+        'form': form, 'titre': 'Nouveau tailleur', 'page': 'marquage', 'section': 'tailleur',
+    })
+
+
+def tailleur_modifier(request, pk):
+    tailleur = get_object_or_404(Tailleur, pk=pk, id_societe=_societe())
+    form = TailleurForm(request.POST or None, instance=tailleur)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Tailleur modifié.')
+        return redirect(reverse('couture:marquage_section', args=['tailleur']))
+    return render(request, 'couture/tailleur_form.html', {
+        'form': form, 'titre': 'Modifier le tailleur', 'page': 'marquage', 'section': 'tailleur',
+    })
+
+
+@require_POST
+def tailleur_supprimer(request, pk):
+    tailleur = get_object_or_404(Tailleur, pk=pk, id_societe=_societe())
+    # Les fiches de marquage gardent les numéros des tailleurs : on refuse la suppression si elle est utilisée.
+    utilisee = Marquage.objects.filter(
+        Q(id_brodeur=tailleur.pk) | Q(id_couture=tailleur.pk) | Q(id_bouton=tailleur.pk)).exists()
+    if utilisee:
+        messages.error(request, 'Ce tailleur figure dans des fiches de marquage : suppression refusée.')
+    else:
+        tailleur.delete()
+        messages.success(request, 'Tailleur supprimé.')
+    return redirect(reverse('couture:marquage_section', args=['tailleur']))
 
 
 # ================================================================ Mesures (liste)
