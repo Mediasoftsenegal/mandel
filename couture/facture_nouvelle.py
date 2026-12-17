@@ -80,16 +80,20 @@ def facture_articles(request):
     brouillon, client = contexte
 
     q = request.GET.get('q', '').strip()
+    prix_brut = request.GET.get('prix', '').strip()
+    prix = ''.join(c for c in prix_brut if c.isdigit())
     produits = Produit.objects.select_related('modele').order_by('des', 'codep')
     if q:
         produits = produits.filter(des__icontains=q)
+    if prix:
+        produits = produits.filter(pu=int(prix))
     page = _paginer(request, produits)
     for produit in page.object_list:
         produit.dans_panier = brouillon['lignes'].get(str(produit.pk), 0)
     return render(request, 'couture/facture_etape_articles.html', {
         'page_obj': page,
-        'filtres': _filtres_get(request, 'q'),
-        'q': q, 'client': client,
+        'filtres': _filtres_get(request, 'q', 'prix'),
+        'q': q, 'prix': prix, 'client': client,
         'panier': brouillon['lignes'],
         'nb_articles': sum(brouillon['lignes'].values()),
         'etape': 2, 'page': 'factures',

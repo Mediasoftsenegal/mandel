@@ -156,7 +156,13 @@ def facture_pdf(numero, societe, avec_mesures=False):
     doc = SimpleDocTemplate(tampon, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
                             topMargin=12 * mm, bottomMargin=12 * mm,
                             title=f'Facture {numero}', author='Mandel')
-    doc.build(elements)
+    def pied_de_page(canevas, document):
+        canevas.saveState()
+        canevas.setFont('Helvetica-Bold', 9)
+        canevas.drawRightString(A4[0] - 15 * mm, 6 * mm, f'Facture N° {numero}')
+        canevas.restoreState()
+
+    doc.build(elements, onFirstPage=pied_de_page, onLaterPages=pied_de_page)
     return tampon.getvalue()
 
 
@@ -180,4 +186,6 @@ def _bloc_mesures(client, societe, styles):
                     colWidths=[60 * mm, 60 * mm, 60 * mm])
     tableau.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.25, colors.grey),
                                  ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
-    return [Spacer(1, 4 * mm), Paragraph('<b>Mesures du client</b>', style), Spacer(1, 2 * mm), tableau]
+    nom = client.prenom_nom or ''
+    titre = f'<b>Mesures du client : {nom}</b>' if nom else '<b>Mesures du client</b>'
+    return [Spacer(1, 4 * mm), Paragraph(titre, style), Spacer(1, 2 * mm), tableau]
