@@ -11,7 +11,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Flowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .lettres import montant_en_lettres
 from .models import DetailFacture, Facture, Mesure, _vers_nombre
@@ -50,6 +50,38 @@ def _lignes(facture_numero, societe):
             q = _vers_nombre(qtes[i]) if i < len(qtes) else 0
             lignes.append((nom, p, q, p * q))
     return lignes
+
+
+class LigneDecoupe(Flowable):
+    """Trait pointillé avec des ciseaux, pour séparer la facture de la fiche de mesures."""
+
+    def __init__(self, largeur):
+        super().__init__()
+        self.width = largeur
+        self.height = 8 * mm
+
+    def draw(self):
+        c = self.canv
+        milieu = self.height / 2
+        c.saveState()
+        c.setStrokeColor(colors.grey)
+        c.setLineWidth(0.8)
+        c.setDash(3, 3)
+        c.line(0, milieu, self.width, milieu)
+        c.setDash()
+        # Ciseaux dessinés en vectoriel (deux anneaux, deux lames), sur fond blanc pour couper le trait.
+        ox = self.width / 2
+        c.setFillColor(colors.white)
+        c.rect(ox - 7 * mm, milieu - 5 * mm, 14 * mm, 10 * mm, stroke=0, fill=1)
+        c.setStrokeColor(colors.black)
+        c.setLineWidth(0.8)
+        c.setDash()
+        rayon = 1.3 * mm
+        c.circle(ox - 3 * mm, milieu - 3 * mm, rayon, stroke=1, fill=0)
+        c.circle(ox + 3 * mm, milieu - 3 * mm, rayon, stroke=1, fill=0)
+        c.line(ox - 2 * mm, milieu - 1.5 * mm, ox + 3 * mm, milieu + 3 * mm)
+        c.line(ox + 2 * mm, milieu - 1.5 * mm, ox - 3 * mm, milieu + 3 * mm)
+        c.restoreState()
 
 
 def facture_pdf(numero, societe, avec_mesures=False):
@@ -112,11 +144,13 @@ def facture_pdf(numero, societe, avec_mesures=False):
     conditions = [Paragraph(c, petit) for c in CONDITIONS]
 
     # Mesures du client juste sous le tableau des articles, puis totaux et conditions.
-    elements = [t_entete, Spacer(1, 6 * mm), t_articles]
-    if avec_mesures:
-        elements += _bloc_mesures(client, societe, styles)
-    elements += [Spacer(1, 6 * mm), t_pied, Spacer(1, 6 * mm)]
+    elements = [t_entete, Spacer(1, 6 * mm), t_articles, Spacer(1, 6 * mm), t_pied, Spacer(1, 6 * mm)]
     elements += conditions
+    if avec_mesures:
+        # Impression seulement : ligne de découpe, puis fiche de mesures sous le NB.
+        blocs = _bloc_mesures(client, societe, styles)
+        if blocs:
+            elements += [Spacer(1, 6 * mm), LigneDecoupe(180 * mm), Spacer(1, 4 * mm)] + blocs
 
     tampon = BytesIO()
     doc = SimpleDocTemplate(tampon, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
