@@ -134,7 +134,8 @@ def client_liste(request):
     telephone = request.GET.get('telephone', '').strip()
     etat = request.GET.get('etat', '')
 
-    clients = Client.objects.filter(id_societe=_societe())
+    # Tous les clients, comme l'ancienne liste PHP (certains clients n'ont pas de société).
+    clients = Client.objects.all()
     if nom:
         clients = clients.filter(prenom_nom__icontains=nom)
     if telephone:
@@ -166,7 +167,7 @@ def client_creer(request):
 
 
 def client_modifier(request, pk):
-    client = get_object_or_404(Client, pk=pk, id_societe=_societe())
+    client = get_object_or_404(Client, pk=pk)
     form = ClientForm(request.POST or None, instance=client)
     if request.method == 'POST' and form.is_valid():
         form.save()
@@ -178,7 +179,7 @@ def client_modifier(request, pk):
 
 
 def client_detail(request, pk):
-    client = get_object_or_404(Client, pk=pk, id_societe=_societe())
+    client = get_object_or_404(Client, pk=pk)
     mesures = Mesure.objects.filter(client=client, id_societe=_societe()).order_by('-id_mesure')
     factures = _groupes_factures(_societe(), client=client)
     return render(request, 'couture/client_detail.html', {
@@ -189,7 +190,7 @@ def client_detail(request, pk):
 @require_POST
 def client_basculer_etat(request, pk):
     """Active ou désactive un client. Aucune suppression."""
-    client = get_object_or_404(Client, pk=pk, id_societe=_societe())
+    client = get_object_or_404(Client, pk=pk)
     client.etat = 0 if client.etat == 1 else 1
     client.save(update_fields=['etat'])
     messages.success(request, 'Client activé.' if client.etat == 1 else 'Client désactivé.')
@@ -207,7 +208,7 @@ def _formulaire_mesure(client):
 
 
 def mesure_creer(request, pk):
-    client = get_object_or_404(Client, pk=pk, id_societe=_societe())
+    client = get_object_or_404(Client, pk=pk)
     form_classe, titre = _formulaire_mesure(client)
     if form_classe is None:
         messages.error(request, "Genre non renseigné : modifiez la fiche client avant de saisir les mesures.")
@@ -229,7 +230,7 @@ def mesure_creer(request, pk):
 
 
 def mesure_modifier(request, pk, mesure_pk):
-    client = get_object_or_404(Client, pk=pk, id_societe=_societe())
+    client = get_object_or_404(Client, pk=pk)
     mesure = get_object_or_404(Mesure, pk=mesure_pk, client=client, id_societe=_societe())
     form_classe, titre = _formulaire_mesure(client)
     if form_classe is None:
