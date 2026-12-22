@@ -144,6 +144,7 @@ def client_liste(request):
     clients = clients.order_by('prenom_nom', 'id_client')
 
     return render(request, 'couture/client_liste.html', {
+        'total': clients.count(),
         'page_obj': _paginer(request, clients),
         'filtres': _filtres_get(request, 'nom', 'telephone', 'etat'),
         'nom': nom, 'telephone': telephone, 'etat': etat, 'page': 'clients',
