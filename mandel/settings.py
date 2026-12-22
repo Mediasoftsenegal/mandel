@@ -110,7 +110,10 @@ if os.environ.get('MANDEL_DB_HOST'):
         'PASSWORD': os.environ['MANDEL_DB_PASSWORD'],
         'HOST': os.environ['MANDEL_DB_HOST'],
         'PORT': os.environ.get('MANDEL_DB_PORT', '3306'),
-        'OPTIONS': {'charset': 'utf8mb4'},
+        'OPTIONS': {'charset': 'utf8mb4', 'connect_timeout': 10},
+        # Réutilise la connexion MySQL entre requêtes : le compte MySQL a une limite de connexions.
+        'CONN_MAX_AGE': 60,
+        'CONN_HEALTH_CHECKS': True,
     }
 
 DATABASE_ROUTERS = ['couture.routers.LegacyRouter']
