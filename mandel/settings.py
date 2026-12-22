@@ -118,6 +118,28 @@ if os.environ.get('MANDEL_DB_HOST'):
 
 DATABASE_ROUTERS = ['couture.routers.LegacyRouter']
 
+# Journal des erreurs 500 (avec la trace), à côté de la base SQLite : ~/neo_mand_data/erreurs.log en production.
+JOURNAL_ERREURS = os.environ.get(
+    'DJANGO_LOG_FILE',
+    str(Path(str(DATABASES['default']['NAME'])).parent / 'erreurs.log'),
+)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'fichier': {
+            'class': 'logging.FileHandler',
+            'filename': JOURNAL_ERREURS,
+            'encoding': 'utf-8',
+            'delay': True,
+            'level': 'ERROR',
+        },
+    },
+    'loggers': {
+        'django.request': {'handlers': ['fichier'], 'level': 'ERROR', 'propagate': True},
+    },
+}
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
